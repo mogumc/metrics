@@ -46,6 +46,9 @@ jobs:
 
       - name: Build and publish
         uses: docker/build-push-action@v6
+        env:
+          # Print the output of failing build steps instead of only a summary
+          BUILDKIT_PROGRESS: plain
         with:
           context: .
           push: true
