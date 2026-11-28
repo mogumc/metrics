@@ -36,10 +36,13 @@ RUN install -m 0755 -d /etc/apt/keyrings \
 # Deno (miscellaneous scripts)
 RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
 
-# Ruby (to support github licensed gem) and python (for node-gyp)
+# Build tools and python (for node-gyp)
+# The "licensed" gem used by the licenses plugin is deliberately not installed: its nokogiri
+# dependency no longer ships a precompiled build for this ruby/nokogiri combination and fails
+# to compile from source. The plugin detects the missing binary and falls back to the
+# repository license only, so the container stays functional without ruby.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ruby-full git g++ cmake pkg-config libssl-dev python3 \
-  && gem install licensed \
+  && apt-get install -y --no-install-recommends git g++ cmake pkg-config libssl-dev python3 \
   && rm -rf /var/lib/apt/lists/*
 
 # Install node modules and rebuild indexes
