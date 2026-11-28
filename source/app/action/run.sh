@@ -69,6 +69,22 @@ if [[ $METRICS_SOURCE == "lowlighter" ]]; then
 else
   echo "Using a forked version"
   METRICS_IMAGE=metrics:forked-$METRICS_VERSION
+  # Use image published on GitHub registry by fork owner if available
+  if [[ ! $METRICS_USE_PREBUILT_IMAGE =~ ^([Ff]alse|[Oo]ff|[Nn]o|0)$ ]]; then
+    # Owner of action repository (picked from action name, or from action path when running a local action)
+    METRICS_OWNER=$(echo $METRICS_ACTION | cut -d/ -f1 | tr '[:upper:]' '[:lower:]')
+    if [[ ! $METRICS_OWNER =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+      METRICS_OWNER=$(echo $METRICS_ACTION_PATH | grep -Po '(?<=/_actions/)[^/]+' | head -1 | tr '[:upper:]' '[:lower:]')
+    fi
+    METRICS_IMAGE_FORK=ghcr.io/$METRICS_OWNER/metrics:$METRICS_TAG
+    echo "Looking for pre-built fork image $METRICS_IMAGE_FORK"
+    if [[ -n $METRICS_OWNER ]] && docker image pull $METRICS_IMAGE_FORK 2> /dev/null; then
+      echo "Using pre-built fork image $METRICS_TAG"
+      METRICS_IMAGE=$METRICS_IMAGE_FORK
+    else
+      echo "Failed to fetch pre-built fork image from GitHub registry, will rebuild it locally"
+    fi
+  fi
 fi
 echo "Image name: $METRICS_IMAGE"
 

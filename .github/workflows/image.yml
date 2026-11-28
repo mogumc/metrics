@@ -1,0 +1,55 @@
+name: Publish image
+
+# Builds the docker image and publishes it to the GitHub registry, so forked actions
+# can pull it instead of rebuilding it on every run (see source/app/action/run.sh)
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish to GitHub registry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute image tags
+        id: meta
+        run: |
+          VERSION=$(node -e "console.log(require('./package.json').version)")
+          MINOR="v$(echo "$VERSION" | cut -d. -f1,2)"
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "Version: $VERSION"
+          echo "Tags: $MINOR, $VERSION"
+          {
+            echo "tags<<EOF"
+            echo "ghcr.io/$OWNER/metrics:$MINOR"
+            echo "ghcr.io/$OWNER/metrics:$VERSION"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+      - name: Login to GitHub registry
+        run: echo ${{ github.token }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Setup buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

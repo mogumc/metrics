@@ -11,8 +11,8 @@ inputs:
 
 # ====================================================================================
 # Action metadata
-name: Metrics embed
-author: lowlighter
+name: Metrics embed (mogumc)
+author: mogumc
 description: An infographics generator with 40+ plugins and 300+ options to display stats about your GitHub account!
 branding:
   icon: user-check
