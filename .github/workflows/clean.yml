@@ -11,11 +11,14 @@ jobs:
     name: Clean untagged docker images
     runs-on: ubuntu-latest
     continue-on-error: true
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
       - name: Run script
-        run: ./delete_ghcr_dangling_images.sh lowlighter metrics
+        run: ./delete_ghcr_dangling_images.sh mogumc metrics
         working-directory: .github/actions/ghcr-clean
         env:
-          GITHUB_TOKEN: ${{ secrets.GHCR_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
